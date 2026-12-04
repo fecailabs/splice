@@ -10,10 +10,11 @@ import (
 	"github.com/fecailabs/splice/internal/cli"
 	"github.com/fecailabs/splice/internal/httpx"
 	"github.com/fecailabs/splice/internal/output"
+	"github.com/fecailabs/splice/internal/raw"
 	"github.com/fecailabs/splice/internal/scan"
 )
 
-const version = "0.2.0"
+const version = "0.3.0"
 
 func main() {
 	config, err := cli.Parse(os.Args[1:])
@@ -43,8 +44,9 @@ func main() {
 		Headers:  config.Headers,
 		Cookie:   config.Cookie,
 	})
+	rawClient := raw.New(time.Duration(config.Timeout)*time.Second, config.Insecure)
 
-	findings := scan.Run(client, config.URLs, scan.Options{
+	findings := scan.Run(client, rawClient, config.URLs, scan.Options{
 		Method:      config.Method,
 		Body:        config.Data,
 		Only:        parseOnly(config.Params),

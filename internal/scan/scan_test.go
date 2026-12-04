@@ -46,6 +46,26 @@ func TestTextproto(t *testing.T) {
 	}
 }
 
+func TestHeaderInBlock(t *testing.T) {
+	block := "HTTP/1.1 200 OK\r\nServer: x\r\nX-Splice-Ab12: splicedab12\r\n\r\n"
+	if !headerInBlock(block, "x-splice-ab12", "splicedab12") {
+		t.Fatal("expected to find the injected header in the raw block")
+	}
+	if headerInBlock(block, "x-splice-ab12", "other") {
+		t.Fatal("did not expect a value mismatch to match")
+	}
+	if headerInBlock("HTTP/1.1 200 OK\r\n\r\n", "x-splice-ab12", "splicedab12") {
+		t.Fatal("did not expect a match when the header is absent")
+	}
+}
+
+func TestBuildRawRequest(t *testing.T) {
+	request := string(buildRawRequest("GET", "https://host/app?x=1", "Referer", "a\r\nX-Splice: y"))
+	if request != "GET /app?x=1 HTTP/1.1\r\nHost: host\r\nReferer: a\r\nX-Splice: y\r\nConnection: close\r\n\r\n" {
+		t.Fatalf("unexpected raw request: %q", request)
+	}
+}
+
 func TestInjectedMatch(t *testing.T) {
 	header := map[string][]string{"X-Splice-Ab12": {"splicedab12"}}
 	if !injected(header, "x-splice-ab12", "splicedab12") {

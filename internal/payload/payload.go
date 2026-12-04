@@ -19,6 +19,28 @@ type Probe struct {
 	Encoded string
 }
 
+type RawProbe struct {
+	Header   string
+	Value    string
+	Injected string
+}
+
+func HeaderProbes() []RawProbe {
+	mark := token()
+	header := "x-splice-" + mark
+	value := "spliced" + mark
+	separators := []string{"\r\n", "\n", "\r", "\r\n\t", "\r\n "}
+	var out []RawProbe
+	for _, separator := range separators {
+		out = append(out, RawProbe{
+			Header:   header,
+			Value:    value,
+			Injected: "probe" + separator + header + ": " + value,
+		})
+	}
+	return out
+}
+
 func Probes() []Probe {
 	mark := token()
 	header := "x-splice-" + mark

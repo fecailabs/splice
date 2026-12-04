@@ -10,9 +10,12 @@ import (
 
 	"github.com/fecailabs/splice/internal/httpx"
 	"github.com/fecailabs/splice/internal/payload"
+	"github.com/fecailabs/splice/internal/raw"
 )
 
 var errNoParam = errors.New("parameter not present")
+
+var injectableHeaders = []string{"Referer", "X-Forwarded-For", "X-Forwarded-Host", "User-Agent"}
 
 type Finding struct {
 	URL        string `json:"url"`
@@ -38,7 +41,7 @@ type job struct {
 	where  string
 }
 
-func Run(client *httpx.Client, targets []string, options Options) []Finding {
+func Run(client *httpx.Client, rawClient *raw.Client, targets []string, options Options) []Finding {
 	var jobs []job
 	for _, target := range targets {
 		jobs = append(jobs, job{target, "", "path"})
@@ -52,6 +55,11 @@ func Run(client *httpx.Client, targets []string, options Options) []Finding {
 				if allowed(options.Only, param) {
 					jobs = append(jobs, job{target, param, "body"})
 				}
+			}
+		}
+		for _, name := range injectableHeaders {
+			if allowed(options.Only, name) {
+				jobs = append(jobs, job{target, name, "rawheader"})
 			}
 		}
 	}
@@ -74,7 +82,14 @@ func Run(client *httpx.Client, targets []string, options Options) []Finding {
 			if options.Delay > 0 {
 				time.Sleep(options.Delay)
 			}
-			if finding, ok := test(client, options, item); ok {
+			var finding Finding
+			var ok bool
+			if item.where == "rawheader" {
+				finding, ok = rawHeader(rawClient, options, item)
+			} else {
+				finding, ok = test(client, options, item)
+			}
+			if ok {
 				mutex.Lock()
 				findings = append(findings, finding)
 				mutex.Unlock()
@@ -90,6 +105,45 @@ func Run(client *httpx.Client, targets []string, options Options) []Finding {
 		return findings[a].Param < findings[b].Param
 	})
 	return findings
+}
+
+func rawHeader(rawClient *raw.Client, options Options, item job) (Finding, bool) {
+	method := options.Method
+	if method == "" {
+		method = "GET"
+	}
+	for _, probe := range payload.HeaderProbes() {
+		request := buildRawRequest(method, item.target, item.param, probe.Injected)
+		block, ok := rawClient.Send(item.target, request)
+		if !ok {
+			continue
+		}
+		if headerInBlock(block, probe.Header, probe.Value) {
+			return Finding{
+				URL: item.target, Method: method, Param: item.param, Where: "reqheader",
+				Injected: probe.Header, Payload: item.param + ": " + probe.Injected, Confidence: "high",
+			}, true
+		}
+	}
+	return Finding{}, false
+}
+
+func buildRawRequest(method, target, headerName, headerValue string) []byte {
+	path := raw.RequestPath(target)
+	host := raw.Host(target)
+	return []byte(method + " " + path + " HTTP/1.1\r\nHost: " + host + "\r\n" +
+		headerName + ": " + headerValue + "\r\nConnection: close\r\n\r\n")
+}
+
+func headerInBlock(block, header, value string) bool {
+	prefix := strings.ToLower(header) + ":"
+	for _, line := range strings.Split(block, "\n") {
+		trimmed := strings.TrimRight(line, "\r")
+		if strings.HasPrefix(strings.ToLower(trimmed), prefix) && strings.Contains(trimmed, value) {
+			return true
+		}
+	}
+	return false
 }
 
 func test(client *httpx.Client, options Options, item job) (Finding, bool) {

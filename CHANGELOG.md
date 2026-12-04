@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Added request-header CRLF injection: a raw HTTP/1.1 socket sender (plain and TLS) places
+  real carriage-return and line-feed bytes into request headers (Referer, X-Forwarded-For,
+  X-Forwarded-Host, User-Agent) that a normal client would reject, and confirms the planted
+  header by scanning the raw response header block.
+
 ## 0.2.0
 
 - Added URL path injection, the most common CRLF surface, alongside query and body
