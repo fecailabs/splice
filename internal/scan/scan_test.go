@@ -19,6 +19,24 @@ func TestInjectQueryRawMissing(t *testing.T) {
 	}
 }
 
+func TestInjectPathRaw(t *testing.T) {
+	out, ok := injectPathRaw("https://host/app?x=1", "%0d%0aX-Test%3a%201")
+	if !ok {
+		t.Fatal("expected path injection")
+	}
+	want := "https://host/app%0d%0aX-Test%3a%201?x=1"
+	if out != want {
+		t.Fatalf("want %s, got %s", want, out)
+	}
+}
+
+func TestInjectPathRawRoot(t *testing.T) {
+	out, ok := injectPathRaw("https://host", "%0d%0aX%3a1")
+	if !ok || out != "https://host/%0d%0aX%3a1" {
+		t.Fatalf("want https://host/%%0d%%0aX%%3a1, got %s ok=%v", out, ok)
+	}
+}
+
 func TestTextproto(t *testing.T) {
 	if got := textproto("x-splice-ab12"); got != "X-Splice-Ab12" {
 		t.Fatalf("want X-Splice-Ab12, got %s", got)

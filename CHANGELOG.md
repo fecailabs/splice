@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- Added URL path injection, the most common CRLF surface, alongside query and body
+  parameters.
+- Added open-redirect detection via an injected `Location` header, and a `Set-Cookie`
+  injection check.
+- Pinned requests to HTTP/1.1 (disabling HTTP/2 negotiation), since response splitting is an
+  HTTP/1.1 phenomenon that an HTTP/2 connection silently hides.
+- Added no-space and tab header-separator forms and double-CRLF and null-prefixed encoding
+  variants.
+
 ## 0.1.0
 
 Initial release.

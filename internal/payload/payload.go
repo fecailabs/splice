@@ -36,16 +36,21 @@ func Probes() []Probe {
 		"%250d%250a",
 		"%25250d%25250a",
 		"%u000d%u000a",
+		"%0d%0a%0d%0a",
+		"%00%0d%0a",
 	}
-	injected := header + "%3a%20" + value
+	spaced := header + "%3a%20" + value
+	nospace := header + "%3a" + value
+	tabbed := header + "%3a%09" + value
+	cookieHost := "splice" + mark
+	location := "https://" + cookieHost + ".example"
 	var out []Probe
 	for _, separator := range separators {
-		out = append(out, Probe{Header: header, Value: value, Encoded: separator + injected})
-	}
-	cookieHeader := "set-cookie"
-	cookieValue := "splice" + mark + "=1"
-	for _, separator := range separators {
-		out = append(out, Probe{Header: cookieHeader, Value: "splice" + mark, Encoded: separator + "set-cookie%3a%20" + cookieValue})
+		out = append(out, Probe{Header: header, Value: value, Encoded: separator + spaced})
+		out = append(out, Probe{Header: header, Value: value, Encoded: separator + nospace})
+		out = append(out, Probe{Header: header, Value: value, Encoded: separator + tabbed})
+		out = append(out, Probe{Header: "set-cookie", Value: cookieHost, Encoded: separator + "set-cookie%3a%20" + cookieHost + "=1"})
+		out = append(out, Probe{Header: "location", Value: location, Encoded: separator + "Location%3a%20" + location})
 	}
 	return out
 }

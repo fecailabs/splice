@@ -6,7 +6,12 @@ vulnerability by locating a uniquely marked header it planted in the response.
 
 ## Features
 
-- Detection of CRLF injection / HTTP response splitting in query and body parameters.
+- Detection of CRLF injection / HTTP response splitting in the URL path and in query and
+  body parameters.
+- Open-redirect detection via an injected `Location` header, and a `Set-Cookie` injection
+  check, both confirmed in the response headers.
+- Requests pinned to HTTP/1.1, since response splitting is an HTTP/1.1 behaviour an HTTP/2
+  connection would hide.
 - Twelve encoding variants of the carriage-return and line-feed sequence: plain and
   upper-case, tab-prefixed, fragment- and query-prefixed, line-feed- and carriage-return
   only, unicode overlong (`%e5%98%8a%e5%98%8d`), and single, double and triple

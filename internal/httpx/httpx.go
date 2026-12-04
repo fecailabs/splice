@@ -25,9 +25,10 @@ type Client struct {
 
 func New(options Options) *Client {
 	transport := &http.Transport{
-		TLSClientConfig:     &tls.Config{InsecureSkipVerify: options.Insecure},
+		TLSClientConfig:     &tls.Config{InsecureSkipVerify: options.Insecure, NextProtos: []string{"http/1.1"}},
 		MaxIdleConnsPerHost: 64,
-		ForceAttemptHTTP2:   true,
+		ForceAttemptHTTP2:   false,
+		TLSNextProto:        map[string]func(string, *tls.Conn) http.RoundTripper{},
 	}
 	if options.Proxy != "" {
 		if parsed, err := url.Parse(options.Proxy); err == nil {

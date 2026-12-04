@@ -26,7 +26,11 @@ func (w *Writer) Report(findings []scan.Finding) error {
 	}
 	for _, item := range findings {
 		fmt.Fprintf(w.target, "%s %s\n", w.tag(), item.URL)
-		fmt.Fprintf(w.target, "    param %s (%s) injected header %s\n", item.Param, item.Where, item.Injected)
+		where := item.Where
+		if item.Param != "" {
+			where = item.Param + " (" + item.Where + ")"
+		}
+		fmt.Fprintf(w.target, "    %s injected header %s\n", where, item.Injected)
 		fmt.Fprintf(w.target, "    payload %s\n", item.Payload)
 	}
 	return nil

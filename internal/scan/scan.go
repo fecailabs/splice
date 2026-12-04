@@ -41,6 +41,7 @@ type job struct {
 func Run(client *httpx.Client, targets []string, options Options) []Finding {
 	var jobs []job
 	for _, target := range targets {
+		jobs = append(jobs, job{target, "", "path"})
 		for _, param := range queryParams(target) {
 			if allowed(options.Only, param) {
 				jobs = append(jobs, job{target, param, "query"})
@@ -136,11 +137,34 @@ func send(client *httpx.Client, options Options, item job, raw string) (*httpx.R
 		}
 		return client.Send("POST", item.target, body)
 	}
+	if item.where == "path" {
+		target, ok := injectPathRaw(item.target, raw)
+		if !ok {
+			return nil, errNoParam
+		}
+		return client.Send("GET", target, "")
+	}
 	target, ok := injectQueryRaw(item.target, item.param, raw)
 	if !ok {
 		return nil, errNoParam
 	}
 	return client.Send(options.Method, target, options.Body)
+}
+
+func injectPathRaw(rawurl, raw string) (string, bool) {
+	parsed, err := url.Parse(rawurl)
+	if err != nil {
+		return "", false
+	}
+	path := parsed.EscapedPath()
+	if path == "" {
+		path = "/"
+	}
+	rebuilt := parsed.Scheme + "://" + parsed.Host + path + raw
+	if parsed.RawQuery != "" {
+		rebuilt += "?" + parsed.RawQuery
+	}
+	return rebuilt, true
 }
 
 func injectQueryRaw(rawurl, param, raw string) (string, bool) {
